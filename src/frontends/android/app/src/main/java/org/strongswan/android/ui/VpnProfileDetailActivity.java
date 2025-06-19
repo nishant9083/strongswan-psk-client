@@ -86,8 +86,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.text.HtmlCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-public class VpnProfileDetailActivity extends AppCompatActivity
-{
+public class VpnProfileDetailActivity extends AppCompatActivity {
 	private VpnProfileDataSource mDataSource;
 	private String mUuid;
 	private TrustedCertificateEntry mCertEntry;
@@ -113,6 +112,9 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	private CheckBox mCheckAuto;
 	private RelativeLayout mSelectCert;
 	private RelativeLayout mTncNotice;
+	private ViewGroup mPresharedKey;
+	private EditText mPresharedKeyText;
+	private TextInputLayoutHelper mPresharedKeyWrap;
 	private CheckBox mShowAdvanced;
 	private ViewGroup mAdvancedSettings;
 	private MultiAutoCompleteTextView mRemoteId;
@@ -151,8 +153,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	private final ActivityResultLauncher<Intent> mInstallPKCS12 = registerForActivityResult(
 		new ActivityResultContracts.StartActivityForResult(),
 		result -> {
-			if (result.getResultCode() == RESULT_OK)
-			{
+			if (result.getResultCode() == RESULT_OK) {
 				mSelectUserCert.performClick();
 			}
 		}
@@ -161,8 +162,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	private final ActivityResultLauncher<Intent> mSelectTrustedCertificate = registerForActivityResult(
 		new ActivityResultContracts.StartActivityForResult(),
 		result -> {
-			if (result.getResultCode() == RESULT_OK)
-			{
+			if (result.getResultCode() == RESULT_OK) {
 				String alias = result.getData().getStringExtra(VpnProfileDataSource.KEY_CERTIFICATE);
 				X509Certificate certificate = TrustedCertificateManager.getInstance().getCACertificateFromAlias(alias);
 				mCertEntry = certificate == null ? null : new TrustedCertificateEntry(alias, certificate);
@@ -174,8 +174,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	private final ActivityResultLauncher<Intent> mSelectApplications = registerForActivityResult(
 		new ActivityResultContracts.StartActivityForResult(),
 		result -> {
-			if (result.getResultCode() == RESULT_OK)
-			{
+			if (result.getResultCode() == RESULT_OK) {
 				ArrayList<String> selection = result.getData().getStringArrayListExtra(VpnProfileDataSource.KEY_SELECTED_APPS_LIST);
 				mSelectedApps = new TreeSet<>(selection);
 				updateAppsSelector();
@@ -184,8 +183,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	);
 
 	@Override
-	public void onCreate(Bundle savedInstanceState)
-	{
+	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 
 		/* the title is set when we load the profile, if any */
@@ -209,7 +207,9 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		mUsername = findViewById(R.id.username);
 		mUsernameWrap = findViewById(R.id.username_wrap);
 		mPassword = findViewById(R.id.password);
-
+		mPresharedKey = findViewById(R.id.preshared_key_group);
+		mPresharedKeyText = findViewById(R.id.preshared_key);
+		mPresharedKeyWrap = findViewById(R.id.preshared_key_wrap);
 		mUserCertificate = findViewById(R.id.user_certificate_group);
 		mSelectUserCert = findViewById(R.id.select_user_certificate);
 
@@ -252,7 +252,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		mEspProposal = findViewById(R.id.esp_proposal);
 		mEspProposalWrap = findViewById(R.id.esp_proposal_wrap);
 		/* make the link clickable */
-		((TextView)findViewById(R.id.proposal_intro)).setMovementMethod(LinkMovementMethod.getInstance());
+		((TextView) findViewById(R.id.proposal_intro)).setMovementMethod(LinkMovementMethod.getInstance());
 
 		mProfileIdLabel = findViewById(R.id.profile_id_label);
 		mProfileId = findViewById(R.id.profile_id);
@@ -265,56 +265,48 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		mName.setAdapter(gatewayAdapter);
 		mRemoteId.setAdapter(gatewayAdapter);
 
-		mGateway.addTextChangedListener(new TextWatcher()
-		{
+		mGateway.addTextChangedListener(new TextWatcher() {
 			@Override
-			public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+			public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+			}
 
 			@Override
-			public void onTextChanged(CharSequence s, int start, int before, int count) {}
+			public void onTextChanged(CharSequence s, int start, int before, int count) {
+			}
 
 			@Override
-			public void afterTextChanged(Editable s)
-			{
+			public void afterTextChanged(Editable s) {
 				gatewayAdapter.clear();
 				gatewayAdapter.add(mGateway.getText().toString());
-				if (TextUtils.isEmpty(mGateway.getText()))
-				{
+				if (TextUtils.isEmpty(mGateway.getText())) {
 					mNameWrap.setHelperText(getString(R.string.profile_name_hint));
 					mRemoteIdWrap.setHelperText(getString(R.string.profile_remote_id_hint));
-				}
-				else
-				{
+				} else {
 					mNameWrap.setHelperText(String.format(getString(R.string.profile_name_hint_gateway), mGateway.getText()));
 					mRemoteIdWrap.setHelperText(String.format(getString(R.string.profile_remote_id_hint_gateway), mGateway.getText()));
 				}
 			}
 		});
 
-		mSelectVpnType.setOnItemSelectedListener(new OnItemSelectedListener()
-		{
+		mSelectVpnType.setOnItemSelectedListener(new OnItemSelectedListener() {
 			@Override
-			public void onItemSelected(AdapterView<?> parent, View view, int position, long id)
-			{
+			public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
 				mVpnType = VpnType.values()[position];
 				updateCredentialView();
 			}
 
 			@Override
-			public void onNothingSelected(AdapterView<?> parent)
-			{	/* should not happen */
+			public void onNothingSelected(AdapterView<?> parent) {    /* should not happen */
 				mVpnType = VpnType.IKEV2_EAP;
 				updateCredentialView();
 			}
 		});
 
-		((TextView)mTncNotice.findViewById(android.R.id.text1)).setText(R.string.tnc_notice_title);
-		((TextView)mTncNotice.findViewById(android.R.id.text2)).setText(R.string.tnc_notice_subtitle);
-		mTncNotice.setOnClickListener(new OnClickListener()
-		{
+		((TextView) mTncNotice.findViewById(android.R.id.text1)).setText(R.string.tnc_notice_title);
+		((TextView) mTncNotice.findViewById(android.R.id.text2)).setText(R.string.tnc_notice_subtitle);
+		mTncNotice.setOnClickListener(new OnClickListener() {
 			@Override
-			public void onClick(View v)
-			{
+			public void onClick(View v) {
 				new TncNoticeDialog().show(VpnProfileDetailActivity.this.getSupportFragmentManager(), "TncNotice");
 			}
 		});
@@ -327,57 +319,46 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		mSelectUserIdAdapter = new CertificateIdentitiesAdapter(this);
 		mLocalId.setAdapter(mSelectUserIdAdapter);
 
-		mCheckAuto.setOnCheckedChangeListener(new OnCheckedChangeListener()
-		{
+		mCheckAuto.setOnCheckedChangeListener(new OnCheckedChangeListener() {
 			@Override
-			public void onCheckedChanged(CompoundButton buttonView, boolean isChecked)
-			{
+			public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
 				updateCertificateSelector();
 			}
 		});
 
-		mSelectCert.setOnClickListener(new OnClickListener()
-		{
+		mSelectCert.setOnClickListener(new OnClickListener() {
 			@Override
-			public void onClick(View v)
-			{
+			public void onClick(View v) {
 				Intent intent = new Intent(VpnProfileDetailActivity.this, TrustedCertificatesActivity.class);
 				intent.setAction(TrustedCertificatesActivity.SELECT_CERTIFICATE);
 				mSelectTrustedCertificate.launch(intent);
 			}
 		});
 
-		mShowAdvanced.setOnCheckedChangeListener(new OnCheckedChangeListener()
-		{
+		mShowAdvanced.setOnCheckedChangeListener(new OnCheckedChangeListener() {
 			@Override
-			public void onCheckedChanged(CompoundButton buttonView, boolean isChecked)
-			{
+			public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
 				updateAdvancedSettings();
 			}
 		});
 
-		mSelectSelectedAppsHandling.setOnItemSelectedListener(new OnItemSelectedListener()
-		{
+		mSelectSelectedAppsHandling.setOnItemSelectedListener(new OnItemSelectedListener() {
 			@Override
-			public void onItemSelected(AdapterView<?> parent, View view, int position, long id)
-			{
+			public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
 				mSelectedAppsHandling = SelectedAppsHandling.values()[position];
 				updateAppsSelector();
 			}
 
 			@Override
-			public void onNothingSelected(AdapterView<?> parent)
-			{	/* should not happen */
+			public void onNothingSelected(AdapterView<?> parent) {    /* should not happen */
 				mSelectedAppsHandling = SelectedAppsHandling.SELECTED_APPS_DISABLE;
 				updateAppsSelector();
 			}
 		});
 
-		mSelectApps.setOnClickListener(new OnClickListener()
-		{
+		mSelectApps.setOnClickListener(new OnClickListener() {
 			@Override
-			public void onClick(View v)
-			{
+			public void onClick(View v) {
 				Intent intent = new Intent(VpnProfileDetailActivity.this, SelectedApplicationsActivity.class);
 				intent.putExtra(VpnProfileDataSource.KEY_SELECTED_APPS_LIST, new ArrayList<>(mSelectedApps));
 				intent.putExtra(VpnProfileDataSource.KEY_READ_ONLY, mProfile != null && mProfile.isReadOnly());
@@ -386,8 +367,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		});
 
 		mUuid = savedInstanceState == null ? null : savedInstanceState.getString(VpnProfileDataSource.KEY_UUID);
-		if (mUuid == null)
-		{
+		if (mUuid == null) {
 			Bundle extras = getIntent().getExtras();
 			mUuid = extras == null ? null : extras.getString(VpnProfileDataSource.KEY_UUID);
 		}
@@ -401,44 +381,36 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	}
 
 	@Override
-	protected void onDestroy()
-	{
+	protected void onDestroy() {
 		super.onDestroy();
 		mDataSource.close();
 	}
 
 	@Override
-	protected void onSaveInstanceState(Bundle outState)
-	{
+	protected void onSaveInstanceState(Bundle outState) {
 		super.onSaveInstanceState(outState);
-		if (mUuid != null)
-		{
+		if (mUuid != null) {
 			outState.putString(VpnProfileDataSource.KEY_UUID, mUuid);
 		}
-		if (mUserCertEntry != null)
-		{
+		if (mUserCertEntry != null) {
 			outState.putString(VpnProfileDataSource.KEY_USER_CERTIFICATE, mUserCertEntry.getAlias());
 		}
-		if (mCertEntry != null)
-		{
+		if (mCertEntry != null) {
 			outState.putString(VpnProfileDataSource.KEY_CERTIFICATE, mCertEntry.getAlias());
 		}
 		outState.putStringArrayList(VpnProfileDataSource.KEY_SELECTED_APPS_LIST, new ArrayList<>(mSelectedApps));
 	}
 
 	@Override
-	public boolean onCreateOptionsMenu(Menu menu)
-	{
+	public boolean onCreateOptionsMenu(Menu menu) {
 		MenuInflater inflater = getMenuInflater();
 		inflater.inflate(R.menu.profile_edit, menu);
 		return true;
 	}
 
 	@Override
-	public boolean onOptionsItemSelected(MenuItem item)
-	{
-		switch (item.getItemId())
-		{
+	public boolean onOptionsItemSelected(MenuItem item) {
+		switch (item.getItemId()) {
 			case android.R.id.home:
 			case R.id.menu_cancel:
 				finish();
@@ -454,31 +426,31 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	/**
 	 * Update the UI to enter credentials depending on the type of VPN currently selected
 	 */
-	private void updateCredentialView()
-	{
+	private void updateCredentialView() {
 		mUsernamePassword.setVisibility(mVpnType.has(VpnTypeFeature.USER_PASS) ? View.VISIBLE : View.GONE);
 		mUserCertificate.setVisibility(mVpnType.has(VpnTypeFeature.CERTIFICATE) ? View.VISIBLE : View.GONE);
 		mTncNotice.setVisibility(mVpnType.has(VpnTypeFeature.BYOD) ? View.VISIBLE : View.GONE);
+
+		// Show PSK field if the VPN type has PSK feature
+		ViewGroup presharedKey = findViewById(R.id.preshared_key_group);
+		if (presharedKey != null) {
+			presharedKey.setVisibility(mVpnType.has(VpnTypeFeature.PSK) ? View.VISIBLE : View.GONE);
+		}
+
 		mLocalIdWrap.setHelperText(getString(R.string.profile_local_id_hint_user));
 
-		if (mVpnType.has(VpnTypeFeature.CERTIFICATE))
-		{
-			if (mUserCertLoading != null)
-			{
-				((TextView)mSelectUserCert.findViewById(android.R.id.text1)).setText(mUserCertLoading);
-				((TextView)mSelectUserCert.findViewById(android.R.id.text2)).setText(R.string.loading);
-			}
-			else if (mUserCertEntry != null)
-			{	/* clear any errors and set the new data */
-				((TextView)mSelectUserCert.findViewById(android.R.id.text1)).setError(null);
-				((TextView)mSelectUserCert.findViewById(android.R.id.text1)).setText(mUserCertEntry.getAlias());
-				((TextView)mSelectUserCert.findViewById(android.R.id.text2)).setText(mUserCertEntry.getCertificate().getSubjectDN().toString());
+		if (mVpnType.has(VpnTypeFeature.CERTIFICATE)) {
+			if (mUserCertLoading != null) {
+				((TextView) mSelectUserCert.findViewById(android.R.id.text1)).setText(mUserCertLoading);
+				((TextView) mSelectUserCert.findViewById(android.R.id.text2)).setText(R.string.loading);
+			} else if (mUserCertEntry != null) {    /* clear any errors and set the new data */
+				((TextView) mSelectUserCert.findViewById(android.R.id.text1)).setError(null);
+				((TextView) mSelectUserCert.findViewById(android.R.id.text1)).setText(mUserCertEntry.getAlias());
+				((TextView) mSelectUserCert.findViewById(android.R.id.text2)).setText(mUserCertEntry.getCertificate().getSubjectDN().toString());
 				mSelectUserIdAdapter.setCertificate(mUserCertEntry);
-			}
-			else
-			{
-				((TextView)mSelectUserCert.findViewById(android.R.id.text1)).setText(R.string.profile_user_select_certificate_label);
-				((TextView)mSelectUserCert.findViewById(android.R.id.text2)).setText(R.string.profile_user_select_certificate);
+			} else {
+				((TextView) mSelectUserCert.findViewById(android.R.id.text1)).setText(R.string.profile_user_select_certificate_label);
+				((TextView) mSelectUserCert.findViewById(android.R.id.text2)).setText(R.string.profile_user_select_certificate);
 				mSelectUserIdAdapter.setCertificate(null);
 			}
 			mLocalIdWrap.setHelperText(getString(R.string.profile_local_id_hint_cert));
@@ -489,16 +461,13 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 * Show an alert in case the previously selected certificate is not found anymore
 	 * or the user did not select a certificate in the spinner.
 	 */
-	private void showCertificateAlert()
-	{
+	private void showCertificateAlert() {
 		AlertDialog.Builder adb = new AlertDialog.Builder(VpnProfileDetailActivity.this);
 		adb.setTitle(R.string.alert_text_nocertfound_title);
 		adb.setMessage(R.string.alert_text_nocertfound);
-		adb.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener()
-		{
+		adb.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
 			@Override
-			public void onClick(DialogInterface dialog, int id)
-			{
+			public void onClick(DialogInterface dialog, int id) {
 				dialog.cancel();
 			}
 		});
@@ -509,26 +478,19 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 * Update the CA certificate selection UI depending on whether the
 	 * certificate should be automatically selected or not.
 	 */
-	private void updateCertificateSelector()
-	{
-		if (!mCheckAuto.isChecked())
-		{
+	private void updateCertificateSelector() {
+		if (!mCheckAuto.isChecked()) {
 			mSelectCert.setEnabled(true);
 			mSelectCert.setVisibility(View.VISIBLE);
 
-			if (mCertEntry != null)
-			{
-				((TextView)mSelectCert.findViewById(android.R.id.text1)).setText(mCertEntry.getSubjectPrimary());
-				((TextView)mSelectCert.findViewById(android.R.id.text2)).setText(mCertEntry.getSubjectSecondary());
+			if (mCertEntry != null) {
+				((TextView) mSelectCert.findViewById(android.R.id.text1)).setText(mCertEntry.getSubjectPrimary());
+				((TextView) mSelectCert.findViewById(android.R.id.text2)).setText(mCertEntry.getSubjectSecondary());
+			} else {
+				((TextView) mSelectCert.findViewById(android.R.id.text1)).setText(R.string.profile_ca_select_certificate_label);
+				((TextView) mSelectCert.findViewById(android.R.id.text2)).setText(R.string.profile_ca_select_certificate);
 			}
-			else
-			{
-				((TextView)mSelectCert.findViewById(android.R.id.text1)).setText(R.string.profile_ca_select_certificate_label);
-				((TextView)mSelectCert.findViewById(android.R.id.text2)).setText(R.string.profile_ca_select_certificate);
-			}
-		}
-		else
-		{
+		} else {
 			mSelectCert.setEnabled(false);
 			mSelectCert.setVisibility(View.GONE);
 		}
@@ -537,23 +499,18 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	/**
 	 * Update the application selection UI
 	 */
-	private void updateAppsSelector()
-	{
-		if (mSelectedAppsHandling == SelectedAppsHandling.SELECTED_APPS_DISABLE)
-		{
+	private void updateAppsSelector() {
+		if (mSelectedAppsHandling == SelectedAppsHandling.SELECTED_APPS_DISABLE) {
 			mSelectApps.setEnabled(false);
 			mSelectApps.setVisibility(View.GONE);
 
-		}
-		else
-		{
+		} else {
 			mSelectApps.setEnabled(true);
 			mSelectApps.setVisibility(View.VISIBLE);
 
-			((TextView)mSelectApps.findViewById(android.R.id.text1)).setText(R.string.profile_select_apps);
+			((TextView) mSelectApps.findViewById(android.R.id.text1)).setText(R.string.profile_select_apps);
 			String selected;
-			switch (mSelectedApps.size())
-			{
+			switch (mSelectedApps.size()) {
 				case 0:
 					selected = getString(R.string.profile_select_no_apps);
 					break;
@@ -564,7 +521,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 					selected = getString(R.string.profile_select_x_apps, mSelectedApps.size());
 					break;
 			}
-			((TextView)mSelectApps.findViewById(android.R.id.text2)).setText(selected);
+			((TextView) mSelectApps.findViewById(android.R.id.text2)).setText(selected);
 		}
 	}
 
@@ -572,25 +529,22 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 * Update the advanced settings UI depending on whether any advanced
 	 * settings have already been made.
 	 */
-	private void updateAdvancedSettings()
-	{
+	private void updateAdvancedSettings() {
 		boolean show = mShowAdvanced.isChecked();
-		if (!show && mProfile != null)
-		{
+		if (!show && mProfile != null) {
 			Integer st = mProfile.getSplitTunneling(), flags = mProfile.getFlags();
 			show = mProfile.getRemoteId() != null || mProfile.getMTU() != null ||
-				   mProfile.getPort() != null || mProfile.getNATKeepAlive() != null ||
-				   (flags != null && flags != 0) || (st != null && st != 0) ||
-				   mProfile.getIncludedSubnets() != null || mProfile.getExcludedSubnets() != null ||
-				   mProfile.getSelectedAppsHandling() != SelectedAppsHandling.SELECTED_APPS_DISABLE ||
-				   mProfile.getIkeProposal() != null || mProfile.getEspProposal() != null ||
-				   mProfile.getDnsServers() != null || mProfile.getLocalId() != null;
+				mProfile.getPort() != null || mProfile.getNATKeepAlive() != null ||
+				(flags != null && flags != 0) || (st != null && st != 0) ||
+				mProfile.getIncludedSubnets() != null || mProfile.getExcludedSubnets() != null ||
+				mProfile.getSelectedAppsHandling() != SelectedAppsHandling.SELECTED_APPS_DISABLE ||
+				mProfile.getIkeProposal() != null || mProfile.getEspProposal() != null ||
+				mProfile.getDnsServers() != null || mProfile.getLocalId() != null;
 		}
 		mShowAdvanced.setVisibility(!show ? View.VISIBLE : View.GONE);
 		mAdvancedSettings.setVisibility(show ? View.VISIBLE : View.GONE);
 
-		if (show && mProfile == null)
-		{
+		if (show && mProfile == null) {
 			mProfileIdLabel.setVisibility(View.GONE);
 			mProfileId.setVisibility(View.GONE);
 		}
@@ -600,21 +554,15 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 * Save or update the profile depending on whether we actually have a
 	 * profile object or not (this was created in updateProfileData)
 	 */
-	private void saveProfile()
-	{
-		if (verifyInput())
-		{
-			if (mProfile != null)
-			{
+	private void saveProfile() {
+		if (verifyInput()) {
+			if (mProfile != null) {
 				updateProfileData();
-				if (mProfile.getUUID() == null)
-				{
+				if (mProfile.getUUID() == null) {
 					mProfile.setUUID(UUID.randomUUID());
 				}
 				mDataSource.updateVpnProfile(mProfile);
-			}
-			else
-			{
+			} else {
 				mProfile = new VpnProfile();
 				updateProfileData();
 				mDataSource.insertProfile(mProfile);
@@ -633,70 +581,62 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @return true if the input is valid
 	 */
-	private boolean verifyInput()
-	{
+	private boolean verifyInput() {
 		boolean valid = true;
-		if (getString(mGateway) == null)
-		{
+		if (getString(mGateway) == null) {
 			mGatewayWrap.setError(getString(R.string.alert_text_no_input_gateway));
 			valid = false;
 		}
-		if (mVpnType.has(VpnTypeFeature.USER_PASS))
-		{
-			if (getString(mUsername) == null)
-			{
+		if (mVpnType.has(VpnTypeFeature.USER_PASS)) {
+			if (getString(mUsername) == null) {
 				mUsernameWrap.setError(getString(R.string.alert_text_no_input_username));
 				valid = false;
 			}
 		}
-		if (mVpnType.has(VpnTypeFeature.CERTIFICATE) && mUserCertEntry == null)
-		{	/* let's show an error icon */
-			((TextView)mSelectUserCert.findViewById(android.R.id.text1)).setError("");
+		if (mVpnType.has(VpnTypeFeature.CERTIFICATE) && mUserCertEntry == null) {    /* let's show an error icon */
+			((TextView) mSelectUserCert.findViewById(android.R.id.text1)).setError("");
 			valid = false;
 		}
-		if (!mCheckAuto.isChecked() && mCertEntry == null)
-		{
+		if (mVpnType.has(VpnTypeFeature.PSK)) {
+			if (getString(mPresharedKeyText) == null) {
+				mPresharedKeyWrap.setError(getString(R.string.alert_text_no_input_psk));
+				valid = false;
+			}
+		}
+		if (!mCheckAuto.isChecked() && mCertEntry == null) {
 			showCertificateAlert();
 			valid = false;
 		}
-		if (!validateInteger(mMTU, Constants.MTU_MIN, Constants.MTU_MAX))
-		{
+		if (!validateInteger(mMTU, Constants.MTU_MIN, Constants.MTU_MAX)) {
 			mMTUWrap.setError(String.format(getString(R.string.alert_text_out_of_range), Constants.MTU_MIN, Constants.MTU_MAX));
 			valid = false;
 		}
-		if (!validateSubnets(mIncludedSubnets))
-		{
+		if (!validateSubnets(mIncludedSubnets)) {
 			mIncludedSubnetsWrap.setError(getString(R.string.alert_text_no_subnets));
 			valid = false;
 		}
-		if (!validateSubnets(mExcludedSubnets))
-		{
+		if (!validateSubnets(mExcludedSubnets)) {
 			mExcludedSubnetsWrap.setError(getString(R.string.alert_text_no_subnets));
 			valid = false;
 		}
-		if (!validateInteger(mPort, 1, 65535))
-		{
+		if (!validateInteger(mPort, 1, 65535)) {
 			mPortWrap.setError(String.format(getString(R.string.alert_text_out_of_range), 1, 65535));
 			valid = false;
 		}
-		if (!validateInteger(mNATKeepalive, Constants.NAT_KEEPALIVE_MIN, Constants.NAT_KEEPALIVE_MAX))
-		{
+		if (!validateInteger(mNATKeepalive, Constants.NAT_KEEPALIVE_MIN, Constants.NAT_KEEPALIVE_MAX)) {
 			mNATKeepaliveWrap.setError(String.format(getString(R.string.alert_text_out_of_range),
-													 Constants.NAT_KEEPALIVE_MIN, Constants.NAT_KEEPALIVE_MAX));
+				Constants.NAT_KEEPALIVE_MIN, Constants.NAT_KEEPALIVE_MAX));
 			valid = false;
 		}
-		if (!validateProposal(mIkeProposal, true))
-		{
+		if (!validateProposal(mIkeProposal, true)) {
 			mIkeProposalWrap.setError(getString(R.string.alert_text_no_proposal));
 			valid = false;
 		}
-		if (!validateProposal(mEspProposal, false))
-		{
+		if (!validateProposal(mEspProposal, false)) {
 			mEspProposalWrap.setError(getString(R.string.alert_text_no_proposal));
 			valid = false;
 		}
-		if (!validateAddresses(mDnsServers))
-		{
+		if (!validateAddresses(mDnsServers)) {
 			mDnsServersWrap.setError(getString(R.string.alert_text_no_ips));
 			valid = false;
 		}
@@ -706,21 +646,22 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	/**
 	 * Update the profile object with the data entered by the user
 	 */
-	private void updateProfileData()
-	{
+	private void updateProfileData() {
 		/* the name is optional, we default to the gateway if none is given */
 		String name = getString(mName);
 		String gateway = getString(mGateway);
 		mProfile.setName(name == null ? gateway : name);
 		mProfile.setGateway(gateway);
 		mProfile.setVpnType(mVpnType);
-		if (mVpnType.has(VpnTypeFeature.USER_PASS))
-		{
+		if (mVpnType.has(VpnTypeFeature.USER_PASS)) {
 			mProfile.setUsername(getString(mUsername));
 			mProfile.setPassword(getString(mPassword));
 		}
-		if (mVpnType.has(VpnTypeFeature.CERTIFICATE))
+		if (mVpnType.has(VpnTypeFeature.PSK))
 		{
+			mProfile.setPresharedKey(getString(mPresharedKeyText));
+		}
+		if (mVpnType.has(VpnTypeFeature.CERTIFICATE)) {
 			mProfile.setUserCertificateAlias(mUserCertEntry.getAlias());
 		}
 		String certAlias = mCheckAuto.isChecked() ? null : mCertEntry.getAlias();
@@ -756,22 +697,22 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @param savedInstanceState previously saved state
 	 */
-	private void loadProfileData(Bundle savedInstanceState)
-	{
+	private void loadProfileData(Bundle savedInstanceState) {
 		String useralias = null, local_id = null, alias = null;
 		Integer flags = null;
 
 		getSupportActionBar().setTitle(R.string.add_profile);
-		if (mUuid != null)
-		{
+		if (mUuid != null) {
 			mProfile = mDataSource.getVpnProfile(mUuid);
-			if (mProfile != null)
-			{
+			if (mProfile != null) {
 				mName.setText(mProfile.getName());
 				mGateway.setText(mProfile.getGateway());
 				mVpnType = mProfile.getVpnType();
 				mUsername.setText(mProfile.getUsername());
 				mPassword.setText(mProfile.getPassword());
+				if (mVpnType.has(VpnTypeFeature.PSK)) {
+					mPresharedKeyText.setText(mProfile.getPresharedKey());
+				}
 				mRemoteId.setText(mProfile.getRemoteId());
 				mLocalId.setText(mProfile.getLocalId());
 				mMTU.setText(mProfile.getMTU() != null ? mProfile.getMTU().toString() : null);
@@ -794,11 +735,9 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 				getSupportActionBar().setTitle(mProfile.getName());
 
 				setReadOnly(mProfile.isReadOnly());
-			}
-			else
-			{
+			} else {
 				Log.e(VpnProfileDetailActivity.class.getSimpleName(),
-					  "VPN profile with UUID " + mUuid + " not found");
+					"VPN profile with UUID " + mUuid + " not found");
 				finish();
 			}
 		}
@@ -813,19 +752,15 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 
 		/* check if the user selected a user certificate previously */
 		useralias = savedInstanceState == null ? useralias : savedInstanceState.getString(VpnProfileDataSource.KEY_USER_CERTIFICATE);
-		if (useralias != null)
-		{
+		if (useralias != null) {
 			mUserCertLoading = useralias;
-			UserCertificateLoader loader = new UserCertificateLoader(((StrongSwanApplication)getApplication()).getExecutor(),
-																	 ((StrongSwanApplication)getApplication()).getHandler());
+			UserCertificateLoader loader = new UserCertificateLoader(((StrongSwanApplication) getApplication()).getExecutor(),
+				((StrongSwanApplication) getApplication()).getHandler());
 			loader.loadCertifiate(this, useralias, result -> {
-				if (result != null)
-				{
+				if (result != null) {
 					mUserCertEntry = new TrustedCertificateEntry(mUserCertLoading, result);
-				}
-				else
-				{	/* previously selected certificate is not here anymore */
-					((TextView)mSelectUserCert.findViewById(android.R.id.text1)).setError("");
+				} else {    /* previously selected certificate is not here anymore */
+					((TextView) mSelectUserCert.findViewById(android.R.id.text1)).setError("");
 					mUserCertEntry = null;
 				}
 				mUserCertLoading = null;
@@ -836,35 +771,32 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		/* check if the user selected a CA certificate previously */
 		alias = savedInstanceState == null ? alias : savedInstanceState.getString(VpnProfileDataSource.KEY_CERTIFICATE);
 		mCheckAuto.setChecked(alias == null);
-		if (alias != null)
-		{
+		if (alias != null) {
 			X509Certificate certificate = TrustedCertificateManager.getInstance().getCACertificateFromAlias(alias);
-			if (certificate != null)
-			{
+			if (certificate != null) {
 				mCertEntry = new TrustedCertificateEntry(alias, certificate);
-			}
-			else
-			{	/* previously selected certificate is not here anymore */
+			} else {    /* previously selected certificate is not here anymore */
 				showCertificateAlert();
 				mCertEntry = null;
 			}
 		}
 
 		mSelectSelectedAppsHandling.setSelection(mSelectedAppsHandling.ordinal());
-		if (savedInstanceState != null)
-		{
+		if (savedInstanceState != null) {
 			ArrayList<String> selectedApps = savedInstanceState.getStringArrayList(VpnProfileDataSource.KEY_SELECTED_APPS_LIST);
 			mSelectedApps = new TreeSet<>(selectedApps);
 		}
 	}
 
-	private void setReadOnly(final boolean readOnly)
-	{
+	private void setReadOnly(final boolean readOnly) {
 		mManagedProfile.setVisibility(readOnly ? View.VISIBLE : View.GONE);
 
 		mName.setEnabled(!readOnly);
 		mGateway.setEnabled(!readOnly);
 		mUsername.setEnabled(!readOnly);
+		if (mPresharedKeyText != null) {
+			mPresharedKeyText.setEnabled(!readOnly);
+		}
 		mRemoteId.setEnabled(!readOnly);
 		mLocalId.setEnabled(!readOnly);
 		mMTU.setEnabled(!readOnly);
@@ -891,8 +823,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 
 		findViewById(R.id.install_user_certificate).setEnabled(!readOnly);
 
-		if (readOnly)
-		{
+		if (readOnly) {
 			mSelectCert.setOnClickListener(null);
 			mSelectUserCert.setOnClickListener(null);
 		}
@@ -903,8 +834,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @param view text box
 	 */
-	private String getString(EditText view)
-	{
+	private String getString(EditText view) {
 		String value = view.getText().toString().trim();
 		return value.isEmpty() ? null : value;
 	}
@@ -914,15 +844,11 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @param view text box (numeric entry assumed)
 	 */
-	private Integer getInteger(EditText view)
-	{
+	private Integer getInteger(EditText view) {
 		String value = view.getText().toString().trim();
-		try
-		{
+		try {
 			return value.isEmpty() ? null : Integer.valueOf(value);
-		}
-		catch (NumberFormatException e)
-		{
+		} catch (NumberFormatException e) {
 			return null;
 		}
 	}
@@ -931,23 +857,18 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 * Check that the value in the given text box is a valid integer in the given range
 	 *
 	 * @param view text box (numeric entry assumed)
-	 * @param min minimum value (inclusive)
-	 * @param max maximum value (inclusive)
+	 * @param min  minimum value (inclusive)
+	 * @param max  maximum value (inclusive)
 	 */
-	private boolean validateInteger(EditText view, Integer min, Integer max)
-	{
+	private boolean validateInteger(EditText view, Integer min, Integer max) {
 		String value = view.getText().toString().trim();
-		try
-		{
-			if (value.isEmpty())
-			{
+		try {
+			if (value.isEmpty()) {
 				return true;
 			}
 			Integer val = Integer.valueOf(value);
 			return min <= val && val <= max;
-		}
-		catch (NumberFormatException e)
-		{
+		} catch (NumberFormatException e) {
 			return false;
 		}
 	}
@@ -957,8 +878,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @param view text box
 	 */
-	private boolean validateSubnets(EditText view)
-	{
+	private boolean validateSubnets(EditText view) {
 		String value = view.getText().toString().trim();
 		return value.isEmpty() || IPRangeSet.fromString(value) != null;
 	}
@@ -968,21 +888,15 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @param view text box
 	 */
-	private boolean validateAddresses(EditText view)
-	{
+	private boolean validateAddresses(EditText view) {
 		String value = view.getText().toString().trim();
-		if (value.isEmpty())
-		{
+		if (value.isEmpty()) {
 			return true;
 		}
-		for (String addr : value.split("\\s+"))
-		{
-			try
-			{
+		for (String addr : value.split("\\s+")) {
+			try {
 				Utils.parseInetAddress(addr);
-			}
-			catch (UnknownHostException e)
-			{
+			} catch (UnknownHostException e) {
 				return false;
 			}
 		}
@@ -994,45 +908,34 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 *
 	 * @param view text box
 	 */
-	private boolean validateProposal(EditText view, boolean ike)
-	{
+	private boolean validateProposal(EditText view, boolean ike) {
 		String value = view.getText().toString().trim();
 		return value.isEmpty() || Utils.isProposalValid(ike, value);
 	}
 
-	private class SelectUserCertOnClickListener implements OnClickListener, KeyChainAliasCallback
-	{
+	private class SelectUserCertOnClickListener implements OnClickListener, KeyChainAliasCallback {
 		@Override
-		public void onClick(View v)
-		{
+		public void onClick(View v) {
 			String useralias = mUserCertEntry != null ? mUserCertEntry.getAlias() : null;
 			KeyChain.choosePrivateKeyAlias(VpnProfileDetailActivity.this, this, null, null, null, -1, useralias);
 		}
 
 		@Override
-		public void alias(final String alias)
-		{
-			if (alias != null)
-			{	/* otherwise the dialog was canceled, the request denied */
-				try
-				{
+		public void alias(final String alias) {
+			if (alias != null) {    /* otherwise the dialog was canceled, the request denied */
+				try {
 					final X509Certificate[] chain = KeyChain.getCertificateChain(VpnProfileDetailActivity.this, alias);
 					/* alias() is not called from our main thread */
-					runOnUiThread(new Runnable()
-					{
+					runOnUiThread(new Runnable() {
 						@Override
-						public void run()
-						{
-							if (chain != null && chain.length > 0)
-							{
+						public void run() {
+							if (chain != null && chain.length > 0) {
 								mUserCertEntry = new TrustedCertificateEntry(alias, chain[0]);
 							}
 							updateCredentialView();
 						}
 					});
-				}
-				catch (KeyChainException | InterruptedException e)
-				{
+				} catch (KeyChainException | InterruptedException e) {
 					e.printStackTrace();
 				}
 			}
@@ -1042,8 +945,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	/**
 	 * Callback interface for the user certificate loader.
 	 */
-	private interface UserCertificateLoaderCallback
-	{
+	private interface UserCertificateLoaderCallback {
 		void onComplete(X509Certificate result);
 	}
 
@@ -1052,31 +954,24 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	 * from the main thread as getCertificateChain() calls back to our main
 	 * thread to bind to the KeyChain service resulting in a deadlock.
 	 */
-	private class UserCertificateLoader
-	{
+	private class UserCertificateLoader {
 		private final Executor mExecutor;
 		private final Handler mHandler;
 
-		public UserCertificateLoader(Executor executor, Handler handler)
-		{
+		public UserCertificateLoader(Executor executor, Handler handler) {
 			mExecutor = executor;
 			mHandler = handler;
 		}
 
-		public void loadCertifiate(Context context, String alias, UserCertificateLoaderCallback callback)
-		{
+		public void loadCertifiate(Context context, String alias, UserCertificateLoaderCallback callback) {
 			mExecutor.execute(() -> {
 				X509Certificate[] chain = null;
-				try
-				{
+				try {
 					chain = KeyChain.getCertificateChain(context, alias);
-				}
-				catch (KeyChainException | InterruptedException e)
-				{
+				} catch (KeyChainException | InterruptedException e) {
 					e.printStackTrace();
 				}
-				if (chain != null && chain.length > 0)
-				{
+				if (chain != null && chain.length > 0) {
 					complete(chain[0], callback);
 					return;
 				}
@@ -1084,8 +979,7 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 			});
 		}
 
-		protected void complete(X509Certificate result, UserCertificateLoaderCallback callback)
-		{
+		protected void complete(X509Certificate result, UserCertificateLoaderCallback callback) {
 			mHandler.post(() -> callback.onComplete(result));
 		}
 	}
@@ -1093,19 +987,15 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	/**
 	 * Dialog with notification message if EAP-TNC is used.
 	 */
-	public static class TncNoticeDialog extends AppCompatDialogFragment
-	{
+	public static class TncNoticeDialog extends AppCompatDialogFragment {
 		@Override
-		public Dialog onCreateDialog(Bundle savedInstanceState)
-		{
+		public Dialog onCreateDialog(Bundle savedInstanceState) {
 			return new AlertDialog.Builder(getActivity())
 				.setTitle(R.string.tnc_notice_title)
 				.setMessage(HtmlCompat.fromHtml(getString(R.string.tnc_notice_details), HtmlCompat.FROM_HTML_MODE_LEGACY))
-				.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener()
-				{
+				.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
 					@Override
-					public void onClick(DialogInterface dialog, int id)
-					{
+					public void onClick(DialogInterface dialog, int id) {
 						dialog.dismiss();
 					}
 				}).create();
@@ -1115,34 +1005,26 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 	/**
 	 * Tokenizer implementation that separates by white-space
 	 */
-	public static class SpaceTokenizer implements MultiAutoCompleteTextView.Tokenizer
-	{
+	public static class SpaceTokenizer implements MultiAutoCompleteTextView.Tokenizer {
 		@Override
-		public int findTokenStart(CharSequence text, int cursor)
-		{
+		public int findTokenStart(CharSequence text, int cursor) {
 			int i = cursor;
 
-			while (i > 0 && !Character.isWhitespace(text.charAt(i - 1)))
-			{
+			while (i > 0 && !Character.isWhitespace(text.charAt(i - 1))) {
 				i--;
 			}
 			return i;
 		}
 
 		@Override
-		public int findTokenEnd(CharSequence text, int cursor)
-		{
+		public int findTokenEnd(CharSequence text, int cursor) {
 			int i = cursor;
 			int len = text.length();
 
-			while (i < len)
-			{
-				if (Character.isWhitespace(text.charAt(i)))
-				{
+			while (i < len) {
+				if (Character.isWhitespace(text.charAt(i))) {
 					return i;
-				}
-				else
-				{
+				} else {
 					i++;
 				}
 			}
@@ -1150,24 +1032,17 @@ public class VpnProfileDetailActivity extends AppCompatActivity
 		}
 
 		@Override
-		public CharSequence terminateToken(CharSequence text)
-		{
+		public CharSequence terminateToken(CharSequence text) {
 			int i = text.length();
 
-			if (i > 0 && Character.isWhitespace(text.charAt(i - 1)))
-			{
+			if (i > 0 && Character.isWhitespace(text.charAt(i - 1))) {
 				return text;
-			}
-			else
-			{
-				if (text instanceof Spanned)
-				{
+			} else {
+				if (text instanceof Spanned) {
 					SpannableString sp = new SpannableString(text + " ");
-					TextUtils.copySpansFrom((Spanned)text, 0, text.length(), Object.class, sp, 0);
+					TextUtils.copySpansFrom((Spanned) text, 0, text.length(), Object.class, sp, 0);
 					return sp;
-				}
-				else
-				{
+				} else {
 					return text + " ";
 				}
 			}
