@@ -20,6 +20,7 @@
         <item>IKEv2 Сертифікати + EAP (Логін/Пароль)</item>
         <item>IKEv2 EAP-TLS (Сертифікати)</item>
         <item>IKEv2 EAP-TNC (Логін/Пароль)</item>
+        <item>IKEv2 PSK (Попередньо спільний ключ)</item>
     </string-array>
 
     <!-- the order here must match the enum entries in VpnProfile.java -->

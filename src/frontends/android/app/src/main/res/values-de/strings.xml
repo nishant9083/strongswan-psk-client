@@ -141,7 +141,11 @@
     <string name="profile_cert_alias">Zertifikat für \"%1$s\"</string>
     <string name="profile_profile_id">Profil-ID</string>
     <string name="profile_managed">Verwaltetes Profil</string>
+    <string name="profile_psk_label">Vorab geteilter Schlüssel</string>
+    <string name="profile_psk_hint">Vorab geteilter Schlüssel für IKEv2 PSK-Authentifizierung</string>
+
     <!-- Warnings/Notifications in the details view -->
+    <string name="alert_text_no_input_psk">Bitte geben Sie einen vorab geteilten Schlüssel ein</string>
     <string name="alert_text_no_input_gateway">Ein Wert wird benötigt, um die Verbindung aufbauen zu können</string>
     <string name="alert_text_no_input_username">Bitte geben Sie Ihren Benutzernamen ein</string>
     <string name="alert_text_nocertfound_title">Kein CA-Zertifikat ausgewählt</string>

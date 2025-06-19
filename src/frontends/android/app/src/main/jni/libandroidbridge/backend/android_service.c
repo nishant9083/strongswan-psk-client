@@ -733,6 +733,41 @@ static bool add_auth_cfg_cert(private_android_service_t *this,
 	return TRUE;
 }
 
+static void add_auth_cfg_psk(private_android_service_t *this,peer_cfg_t *peer_cfg)
+{
+    identification_t *id = NULL;
+    auth_cfg_t *auth;
+    char *psk, *local_id;
+    auth = auth_cfg_create();
+    auth->add(auth, AUTH_RULE_AUTH_CLASS, AUTH_CLASS_PSK);
+    psk = this->settings->get_str(this->settings, "connection.presharedkey", NULL);
+    local_id = this->settings->get_str(this->settings, "connection.local_id", NULL);
+    if (local_id)
+    {
+        id = identification_create_from_string(local_id);
+    }
+    if (!id)
+    {
+        /* Use IP address or hostname as local ID if none specified */
+        char *host = NULL;
+        host = this->settings->get_str(this->settings, "connection.server", NULL);
+        if (host)
+        {
+            id = identification_create_from_string(host);
+        }
+        else
+        {
+            id = identification_create_from_string("%any");
+        }
+    }
+    auth->add(auth, AUTH_RULE_IDENTITY, id);
+    if (psk)
+    {
+        this->creds->add_shared_key(this->creds, id, psk);
+    }
+    peer_cfg->add_auth_cfg(peer_cfg, auth, TRUE);
+}
+
 static proposal_t *parse_proposal(private_android_service_t *this,
 								  protocol_id_t proto, char *opt)
 {
@@ -838,6 +873,10 @@ static job_requeue_t initiate(private_android_service_t *this)
 	{
 		add_auth_cfg_pw(this, peer_cfg, strpfx(type, "ikev2-byod"));
 	}
+    if (streq("ikev2-psk", type))
+                {
+                        add_auth_cfg_psk(this, peer_cfg);
+                }
 
 	/* remote auth config */
 	auth = auth_cfg_create();
@@ -856,10 +895,17 @@ static job_requeue_t initiate(private_android_service_t *this)
 	}
 	auth->add(auth, AUTH_RULE_IDENTITY, gateway);
 	auth->add(auth, AUTH_RULE_AUTH_CLASS, AUTH_CLASS_PUBKEY);
-	if (this->settings->get_bool(this->settings, "connection.strict_revocation", FALSE))
-	{
-		auth->add(auth, AUTH_RULE_CRL_VALIDATION, VALIDATION_GOOD);
-	}
+    /* Use PSK auth for PSK connection, otherwise use pubkey auth */
+    if (streq("ikev2-psk", type))
+    {
+        auth->add(auth, AUTH_RULE_AUTH_CLASS, AUTH_CLASS_PSK);
+    }
+    else {
+        auth->add(auth, AUTH_RULE_AUTH_CLASS, AUTH_CLASS_PUBKEY);
+        if (this->settings->get_bool(this->settings, "connection.strict_revocation", FALSE)) {
+            auth->add(auth, AUTH_RULE_CRL_VALIDATION, VALIDATION_GOOD);
+        }
+    }
 	peer_cfg->add_auth_cfg(peer_cfg, auth, FALSE);
 
 	child_cfg = child_cfg_create("android", &child);

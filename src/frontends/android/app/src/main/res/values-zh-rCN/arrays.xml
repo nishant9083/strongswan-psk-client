@@ -20,6 +20,7 @@
         <item>IKEv2 证书 + EAP (用户名/密码)</item>
         <item>IKEv2 EAP-TLS (证书)</item>
         <item>IKEv2 EAP-TNC (用户名/密码)</item>
+        <item>IKEv2 PSK (预共享密钥)</item>
     </string-array>
 
     <!-- the order here must match the enum entries in VpnProfile.java -->

@@ -137,7 +137,10 @@
     <string name="profile_cert_alias">Certificate for \"%1$s\"</string>
     <string name="profile_profile_id">Profile ID</string>
     <string name="profile_managed">Managed profile</string>
+    <string name="profile_psk_label">Pre-shared Key</string>
+    <string name="profile_psk_hint">Pre-shared key for IKEv2 PSK authentication</string>
     <!-- Warnings/Notifications in the details view -->
+    <string name="alert_text_no_input_psk">Please enter a pre-shared key</string>
     <string name="alert_text_no_input_gateway">A value is required to initiate the connection</string>
     <string name="alert_text_no_input_username">Пожалуйста введите имя пользователя</string>
     <string name="alert_text_nocertfound_title">Не выбран сертификат CA</string>

@@ -27,8 +27,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
 
-public class VpnProfile implements Cloneable
-{
+public class VpnProfile implements Cloneable {
 	/* While storing this as EnumSet would be nicer this simplifies storing it in a database */
 	public static final int SPLIT_TUNNELING_BLOCK_IPV4 = 1;
 	public static final int SPLIT_TUNNELING_BLOCK_IPV6 = 2;
@@ -40,7 +39,7 @@ public class VpnProfile implements Cloneable
 	public static final int FLAGS_RSA_PSS = 1 << 4;
 	public static final int FLAGS_IPv6_TRANSPORT = 1 << 5;
 
-	private String mName, mGateway, mUsername, mPassword, mCertificate, mUserCertificate;
+	private String mName, mGateway, mUsername, mPassword, mPresharedKey, mCertificate, mUserCertificate;
 	private String mRemoteId, mLocalId, mExcludedSubnets, mIncludedSubnets, mSelectedApps;
 	private String mIkeProposal, mEspProposal, mDnsServers;
 	private Integer mMTU, mPort, mSplitTunneling, mNATKeepAlive, mFlags;
@@ -51,344 +50,279 @@ public class VpnProfile implements Cloneable
 	private boolean mReadOnly;
 	private VpnProfileDataSource mDataSource;
 
-	public enum SelectedAppsHandling
-	{
+	public enum SelectedAppsHandling {
 		SELECTED_APPS_DISABLE(0),
 		SELECTED_APPS_EXCLUDE(1),
 		SELECTED_APPS_ONLY(2);
 
 		private final Integer mValue;
 
-		SelectedAppsHandling(int value)
-		{
+		SelectedAppsHandling(int value) {
 			mValue = value;
 		}
 
-		public Integer getValue()
-		{
+		public Integer getValue() {
 			return mValue;
 		}
 	}
 
-	public VpnProfile()
-	{
+	public VpnProfile() {
 		this.mUUID = UUID.randomUUID();
 	}
 
-	public long getId()
-	{
+	public long getId() {
 		return mId;
 	}
 
-	public void setId(long id)
-	{
+	public void setId(long id) {
 		this.mId = id;
 	}
 
-	public void setUUID(UUID uuid)
-	{
+	public void setUUID(UUID uuid) {
 		this.mUUID = uuid;
 	}
 
-	public UUID getUUID()
-	{
+	public UUID getUUID() {
 		return mUUID;
 	}
 
-	public String getName()
-	{
+	public String getName() {
 		return mName;
 	}
 
-	public void setName(String name)
-	{
+	public void setName(String name) {
 		this.mName = name;
 	}
 
-	public String getGateway()
-	{
+	public String getGateway() {
 		return mGateway;
 	}
 
-	public void setGateway(String gateway)
-	{
+	public void setGateway(String gateway) {
 		this.mGateway = gateway;
 	}
 
-	public VpnType getVpnType()
-	{
+	public VpnType getVpnType() {
 		return mVpnType;
 	}
 
-	public void setVpnType(VpnType type)
-	{
+	public void setVpnType(VpnType type) {
 		this.mVpnType = type;
 	}
 
-	public String getIkeProposal()
-	{
+	public String getIkeProposal() {
 		return mIkeProposal;
 	}
 
-	public void setIkeProposal(String proposal)
-	{
+	public void setIkeProposal(String proposal) {
 		this.mIkeProposal = proposal;
 	}
 
-	public String getEspProposal()
-	{
+	public String getEspProposal() {
 		return mEspProposal;
 	}
 
-	public void setEspProposal(String proposal)
-	{
+	public void setEspProposal(String proposal) {
 		this.mEspProposal = proposal;
 	}
 
-	public String getDnsServers()
-	{
+	public String getDnsServers() {
 		return mDnsServers;
 	}
 
-	public void setDnsServers(String dns)
-	{
+	public void setDnsServers(String dns) {
 		this.mDnsServers = dns;
 	}
 
-	public String getUsername()
-	{
+	public String getUsername() {
 		return mUsername;
 	}
 
-	public void setUsername(String username)
-	{
+	public void setUsername(String username) {
 		this.mUsername = username;
 	}
 
-	public String getPassword()
-	{
+	public String getPassword() {
 		return mPassword;
 	}
 
-	public void setPassword(String password)
-	{
+	public void setPassword(String password) {
 		this.mPassword = password;
 	}
 
-	public String getCertificateAlias()
-	{
+	public String getPresharedKey() {return mPresharedKey;	}
+
+	public void setPresharedKey(String presharedKey) {this.mPresharedKey = presharedKey;}
+
+	public String getCertificateAlias() {
 		return mCertificate;
 	}
 
-	public void setCertificateAlias(String alias)
-	{
+	public void setCertificateAlias(String alias) {
 		this.mCertificate = alias;
 	}
 
-	public String getUserCertificateAlias()
-	{
+	public String getUserCertificateAlias() {
 		return mUserCertificate;
 	}
 
-	public void setUserCertificateAlias(String alias)
-	{
+	public void setUserCertificateAlias(String alias) {
 		this.mUserCertificate = alias;
 	}
 
-	public String getLocalId()
-	{
+	public String getLocalId() {
 		return mLocalId;
 	}
 
-	public void setLocalId(String localId)
-	{
+	public void setLocalId(String localId) {
 		this.mLocalId = localId;
 	}
 
-	public String getRemoteId()
-	{
+	public String getRemoteId() {
 		return mRemoteId;
 	}
 
-	public void setRemoteId(String remoteId)
-	{
+	public void setRemoteId(String remoteId) {
 		this.mRemoteId = remoteId;
 	}
 
-	public Integer getMTU()
-	{
+	public Integer getMTU() {
 		return mMTU;
 	}
 
-	public void setMTU(Integer mtu)
-	{
+	public void setMTU(Integer mtu) {
 		this.mMTU = mtu;
 	}
 
-	public Integer getPort()
-	{
+	public Integer getPort() {
 		return mPort;
 	}
 
-	public void setPort(Integer port)
-	{
+	public void setPort(Integer port) {
 		this.mPort = port;
 	}
 
-	public Integer getNATKeepAlive()
-	{
+	public Integer getNATKeepAlive() {
 		return mNATKeepAlive;
 	}
 
-	public void setNATKeepAlive(Integer keepalive)
-	{
+	public void setNATKeepAlive(Integer keepalive) {
 		this.mNATKeepAlive = keepalive;
 	}
 
-	public void setExcludedSubnets(String excludedSubnets)
-	{
+	public void setExcludedSubnets(String excludedSubnets) {
 		this.mExcludedSubnets = excludedSubnets;
 	}
 
-	public String getExcludedSubnets()
-	{
+	public String getExcludedSubnets() {
 		return mExcludedSubnets;
 	}
 
-	public void setIncludedSubnets(String includedSubnets)
-	{
+	public void setIncludedSubnets(String includedSubnets) {
 		this.mIncludedSubnets = includedSubnets;
 	}
 
-	public String getIncludedSubnets()
-	{
+	public String getIncludedSubnets() {
 		return mIncludedSubnets;
 	}
 
-	public void setSelectedApps(String selectedApps)
-	{
+	public void setSelectedApps(String selectedApps) {
 		this.mSelectedApps = selectedApps;
 	}
 
-	public void setSelectedApps(SortedSet<String> selectedApps)
-	{
+	public void setSelectedApps(SortedSet<String> selectedApps) {
 		this.mSelectedApps = selectedApps.size() > 0 ? TextUtils.join(" ", selectedApps) : null;
 	}
 
-	public String getSelectedApps()
-	{
+	public String getSelectedApps() {
 		return mSelectedApps;
 	}
 
-	public SortedSet<String> getSelectedAppsSet()
-	{
+	public SortedSet<String> getSelectedAppsSet() {
 		TreeSet<String> set = new TreeSet<>();
-		if (!TextUtils.isEmpty(mSelectedApps))
-		{
+		if (!TextUtils.isEmpty(mSelectedApps)) {
 			set.addAll(Arrays.asList(mSelectedApps.split("\\s+")));
 		}
 		return set;
 	}
 
-	public void setSelectedAppsHandling(SelectedAppsHandling selectedAppsHandling)
-	{
+	public void setSelectedAppsHandling(SelectedAppsHandling selectedAppsHandling) {
 		this.mSelectedAppsHandling = selectedAppsHandling;
 	}
 
-	public void setSelectedAppsHandling(Integer value)
-	{
+	public void setSelectedAppsHandling(Integer value) {
 		mSelectedAppsHandling = SelectedAppsHandling.SELECTED_APPS_DISABLE;
-		for (SelectedAppsHandling handling : SelectedAppsHandling.values())
-		{
-			if (handling.mValue.equals(value))
-			{
+		for (SelectedAppsHandling handling : SelectedAppsHandling.values()) {
+			if (handling.mValue.equals(value)) {
 				mSelectedAppsHandling = handling;
 				break;
 			}
 		}
 	}
 
-	public SelectedAppsHandling getSelectedAppsHandling()
-	{
+	public SelectedAppsHandling getSelectedAppsHandling() {
 		return mSelectedAppsHandling;
 	}
 
-	public Integer getSplitTunneling()
-	{
+	public Integer getSplitTunneling() {
 		return mSplitTunneling;
 	}
 
-	public void setSplitTunneling(Integer splitTunneling)
-	{
+	public void setSplitTunneling(Integer splitTunneling) {
 		this.mSplitTunneling = splitTunneling;
 	}
 
-	public Integer getFlags()
-	{
+	public Integer getFlags() {
 		return mFlags == null ? 0 : mFlags;
 	}
 
-	public void setFlags(Integer flags)
-	{
+	public void setFlags(Integer flags) {
 		this.mFlags = flags;
 	}
 
-	public boolean isReadOnly()
-	{
+	public boolean isReadOnly() {
 		return mReadOnly;
 	}
 
-	public void setReadOnly(boolean readOnly)
-	{
+	public void setReadOnly(boolean readOnly) {
 		this.mReadOnly = readOnly;
 	}
 
-	public VpnProfileDataSource getDataSource()
-	{
+	public VpnProfileDataSource getDataSource() {
 		return mDataSource;
 	}
 
-	public void setDataSource(VpnProfileDataSource mDataSource)
-	{
+	public void setDataSource(VpnProfileDataSource mDataSource) {
 		this.mDataSource = mDataSource;
 	}
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return mName;
 	}
 
 	@Override
-	public boolean equals(Object o)
-	{
-		if (o == this)
-		{
+	public boolean equals(Object o) {
+		if (o == this) {
 			return true;
 		}
-		if (o == null || getClass() != o.getClass())
-		{
+		if (o == null || getClass() != o.getClass()) {
 			return false;
 		}
-		VpnProfile that = (VpnProfile)o;
+		VpnProfile that = (VpnProfile) o;
 		return Objects.equals(mUUID, that.mUUID);
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(mUUID);
 	}
 
 	@Override
-	public VpnProfile clone()
-	{
-		try
-		{
-			return (VpnProfile)super.clone();
-		}
-		catch (CloneNotSupportedException e)
-		{
+	public VpnProfile clone() {
+		try {
+			return (VpnProfile) super.clone();
+		} catch (CloneNotSupportedException e) {
 			throw new AssertionError();
 		}
 	}

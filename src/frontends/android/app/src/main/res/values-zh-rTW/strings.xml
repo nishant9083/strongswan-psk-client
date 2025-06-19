@@ -137,7 +137,10 @@
     <string name="profile_cert_alias">\"%1$s\" 對應的憑證</string>
     <string name="profile_profile_id">Profile ID</string>
     <string name="profile_managed">Managed profile</string>
+    <string name="profile_psk_label">Pre-shared Key</string>
+    <string name="profile_psk_hint">Pre-shared key for IKEv2 PSK authentication</string>
     <!-- Warnings/Notifications in the details view -->
+    <string name="alert_text_no_input_psk">Please enter a pre-shared key</string>
     <string name="alert_text_no_input_gateway">請填寫必要訊息才能初始化連線</string>
     <string name="alert_text_no_input_username">請輸入您的用戶名稱</string>
     <string name="alert_text_nocertfound_title">沒有選擇CA憑證</string>
