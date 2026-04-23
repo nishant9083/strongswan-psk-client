@@ -21,7 +21,7 @@
 static void assert_family(int expected, char *addr, bool local)
 {
 	ike_cfg_create_t ike = {
-		.version = IKEV2,
+		.version = IKEV1,
 		.local = local ? addr : "%any",
 		.local_port = 500,
 		.remote = local ? "%any" : addr,

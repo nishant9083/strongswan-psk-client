@@ -229,7 +229,7 @@ void utils_deinit();
  * @param set		set of signals to wait for
  * @param info		must be NULL
  */
-int sigwaitinfo(const sigset_t *set, void *info);
+int sigwaitinfo(const sigset_t *set, siginfo_t *info);
 #endif
 
 /**

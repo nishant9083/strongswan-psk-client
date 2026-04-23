@@ -28,8 +28,12 @@ import android.util.Log;
 
 import org.strongswan.android.data.DatabaseHelper;
 import org.strongswan.android.data.ManagedConfigurationService;
+import org.strongswan.android.data.VpnProfile;
+import org.strongswan.android.data.VpnProfileSqlDataSource;
 import org.strongswan.android.security.LocalCertificateKeyStoreProvider;
 import org.strongswan.android.utils.Constants;
+import org.strongswan.android.logic.fineteq.FinteQInitializer;
+import org.strongswan.android.logic.fineteq.manager.FinteQVpnManager;
 
 import java.security.Security;
 import java.util.HashSet;
@@ -93,6 +97,41 @@ public class StrongSwanApplication extends Application
 
 		final IntentFilter restrictionsFilter = new IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED);
 		registerReceiver(mRestrictionsReceiver, restrictionsFilter);
+
+		// Initialize FinteQ VPN on app startup
+		Log.d(TAG, "Initializing FinteQ VPN");
+		FinteQInitializer.initializeVpnSetup(mContext, new FinteQVpnManager.FinteQVpnManagerCallback() {
+			@Override
+			public void onVpnProfileCreated(VpnProfile profile) {
+				Log.d(TAG, "FinteQ VPN profile created: " + profile.getName());
+
+				try {
+					// Save the profile to the database
+					VpnProfileSqlDataSource dataSource = new VpnProfileSqlDataSource();
+					dataSource.open();
+					VpnProfile savedProfile = dataSource.insertProfile(profile);
+					dataSource.close();
+
+					if (savedProfile != null) {
+						Log.d(TAG, "FinteQ VPN profile saved to database with ID: " + savedProfile.getId());
+
+						// Notify listeners that a new profile has been added
+						Intent profilesChanged = new Intent(Constants.VPN_PROFILES_CHANGED);
+						profilesChanged.putExtra(Constants.VPN_PROFILES_MULTIPLE, new String[]{String.valueOf(savedProfile.getUUID())});
+						LocalBroadcastManager.getInstance(mContext).sendBroadcast(profilesChanged);
+					} else {
+						Log.e(TAG, "Failed to save FinteQ VPN profile to database");
+					}
+				} catch (Exception e) {
+					Log.e(TAG, "Error saving FinteQ VPN profile: " + e.getMessage());
+				}
+			}
+
+			@Override
+			public void onError(String errorMessage, int errorCode) {
+				Log.e(TAG, "FinteQ VPN initialization error: " + errorMessage + " (code: " + errorCode + ")");
+			}
+		});
 	}
 
 	private void reloadManagedConfigurationAndNotifyListeners()
@@ -169,6 +208,15 @@ public class StrongSwanApplication extends Application
 	public DatabaseHelper getDatabaseHelper()
 	{
 		return mDatabaseHelper;
+	}
+
+	@Override
+	public void onTerminate()
+	{
+		// Cleanup FinteQ VPN on app termination
+		FinteQInitializer.shutdown();
+		Log.d(TAG, "FinteQ VPN Manager shutdown");
+		super.onTerminate();
 	}
 
 	/*

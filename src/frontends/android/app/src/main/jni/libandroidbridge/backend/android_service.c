@@ -800,7 +800,7 @@ static job_requeue_t initiate(private_android_service_t *this)
 	ike_sa_t *ike_sa;
 	auth_cfg_t *auth;
 	ike_cfg_create_t ike = {
-		.version = IKEV2,
+		.version = IKEV1,
 		.local = "",
 		.local_port = charon->socket->get_port(charon->socket, FALSE),
 		.force_encap = TRUE,

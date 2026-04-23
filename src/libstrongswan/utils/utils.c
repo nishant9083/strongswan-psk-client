@@ -148,7 +148,7 @@ void send_sigint()
 }
 
 #ifndef HAVE_SIGWAITINFO
-int sigwaitinfo(const sigset_t *set, void *info)
+int sigwaitinfo(const sigset_t *set, siginfo_t *info)
 {
 	int sig, err;
 
